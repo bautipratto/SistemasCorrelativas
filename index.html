@@ -25,6 +25,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system
 .band{padding:clamp(20px,3.5vw,48px) max(4vw,16px)}
 main{max-width:1240px}
 @media(min-width:1100px){main{margin-right:380px}}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.chip.ico{width:44px;height:44px;flex:none;padding:0;display:inline-grid;place-items:center}
 h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-stretch:112%;font-weight:800;margin:0;text-wrap:balance;letter-spacing:-.01em}
 header{border-top:10px solid var(--ink)}
 .sub{color:var(--mute);margin:8px 0 0;max-width:62ch}
@@ -90,16 +92,40 @@ aside h4{font-size:15px;margin:18px 0 6px;padding-top:10px;border-top:1px solid 
 footer{border-top:2px solid var(--ink)}
 footer textarea{width:100%;min-height:80px;margin:8px 0}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
+#print{display:none}
+@media print{
+  @page{margin:14mm}
+  :root,:root[data-theme]{color-scheme:light!important}
+  html,body{background:#fff!important;color:#000;padding:0!important}
+  main,aside{display:none!important}
+  #print{display:block;font:10.5pt/1.35 Archivo,system-ui,sans-serif;color:#000}
+  #print h1{font-size:20pt;font-stretch:112%;margin:0 0 2px}
+  #print .pm{color:#444;margin:0 0 10px}
+  #print .res{display:flex;flex-wrap:wrap;gap:4px 22px;border-top:2px solid #000;border-bottom:1px solid #999;padding:6px 0;margin-bottom:10px}
+  #print table{width:100%;border-collapse:collapse}
+  #print th,#print td{padding:3px 6px;text-align:left;border-bottom:1px solid #ccc;vertical-align:top}
+  #print thead th{border-bottom:2px solid #000;font-size:9.5pt}
+  #print .c{text-align:center;white-space:nowrap}
+  #print .gr td{font-weight:800;border-bottom:1.5px solid #000;padding-top:10px}
+  #print tr{break-inside:avoid}
+  #print{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print tr.apr td{background:#e2f2e9}
+  #print tr.reg td{background:#fdf2c8}
+  #print tr.apr td.est{background:#1b7a4a;color:#fff;font-weight:700}
+  #print tr.reg td.est{background:#f2b705;color:#111;font-weight:700}
+  #print .tot td{border-bottom:0;font-weight:700}
+  #print .tot1 td{border-top:2px solid #000}
+}
 @media(max-width:600px){.lvl{grid-template-columns:1fr}.lvl>h2{font-size:44px;display:flex;align-items:baseline;gap:10px}.lvl>h2 small{display:inline}.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.card{min-height:96px}}
 </style>
 </head>
 <body>
 <main>
 <header class="band">
-  <h1>Mis correlativas · ISI Plan 2023</h1>
+  <div class="top"><h1>Mis correlativas · ISI Plan 2023</h1><button class="chip ico" id="pdf" title="Exportar a PDF (en el diálogo elegí Guardar como PDF)" aria-label="Exportar a PDF"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/></g><path d="M6 12 18 5M6 12l12 7" stroke="currentColor" stroke-width="2.2"/></svg></button></div>
   <p class="sub">Tocá una materia y marcala como Regular o Aprobada. Las cursables y no cursables se calculan solas con la tabla de correlativas de la UTN FRC.</p>
   <div class="save" id="save"><i></i><span>Guardado en este teléfono</span></div>
-  <button class="chip" id="tema" style="margin-left:12px;width:44px;padding:0;display:inline-grid;place-items:center;vertical-align:middle"></button>
+  <button class="chip ico" id="tema" style="margin-left:12px;vertical-align:middle"></button>
   <div class="stats" id="stats"></div>
   <div class="bar" id="bar" aria-hidden="true"></div>
   <p class="meta" id="pct" style="margin:6px 0 0"></p>
@@ -126,6 +152,7 @@ footer textarea{width:100%;min-height:80px;margin:8px 0}
 </footer>
 </main>
 <aside id="panel" aria-live="polite"></aside>
+<div id="print"></div>
 <script>
 {
 // [id, nombre, nivel, modalidad, regulares, aprobadas, horas]
@@ -247,6 +274,29 @@ $("load").addEventListener("click",e=>{let o;try{o=clean(JSON.parse(decodeURICom
   loadArm=false;clearTimeout(loadT);b.textContent="Restaurar desde el código";S=o;sel=null;for(const k in guardadas)delete guardadas[k];changed();msg("Respaldo restaurado.")});
 let wipeArm=false;
 $("wipe").addEventListener("click",e=>{if(!wipeArm){wipeArm=true;e.target.textContent="Tocá de nuevo para confirmar";setTimeout(()=>{wipeArm=false;e.target.textContent="Borrar todo"},4000);return}wipeArm=false;e.target.textContent="Borrar todo";S={m:{},pps:false};sel=null;for(const k in guardadas)delete guardadas[k];changed();msg("Se borraron todas las marcas.")});
+// ---------- imprimir / PDF ----------
+const promedio=a=>a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2).replace(".",","):"—";
+function armarImpresion(){
+  const ob=ALL.filter(m=>!m.el&&!m.op),marc=m=>!!est(m.id);
+  const el=ALL.filter(m=>m.el&&marc(m)),op=ALL.filter(m=>m.op&&marc(m));
+  const aOb=ob.filter(m=>okA(m.id)).length,rOb=ob.filter(m=>est(m.id)==="R").length;
+  const cr=ALL.filter(m=>m.el&&okA(m.id)).reduce((t,m)=>t+m.cr,0);
+  const notas=[],con=[];ALL.forEach(m=>{const v=S.m[m.id];if(v&&v.e==="A"&&v.n){notas.push(v.n);con.push(v.n,...(v.ap||[]))}});
+  const fila=(m,no)=>{const v=S.m[m.id]||{};const st=status(m);return `<tr class="${st}"><td class="c">${no}</td><td>${esc(m.n)}</td><td class="est">${LBL[st]}</td><td class="c">${v.e==="A"&&v.n?v.n:""}</td><td class="c">${v.e==="A"&&v.ap?v.ap.join(", "):""}</td></tr>`};
+  const grupo=t=>`<tr class="gr"><td colspan="5">${t}</td></tr>`;
+  let filas=[1,2,3,4,5].map(n=>grupo("Nivel "+n)+ob.filter(m=>m.lv===n).map(m=>fila(m,m.id)).join("")).join("");
+  filas+=grupo(`Electivas · ${cr} de 20 créditos aprobados`)+(el.length?el.map(m=>fila(m,m.cr+" cr.")).join(""):`<tr><td></td><td colspan="4">Ninguna marcada todavía.</td></tr>`);
+  if(op.length)filas+=grupo("Título intermedio (opcional)")+op.map(m=>fila(m,m.id)).join("");
+  const hoy=new Date().toLocaleDateString("es-AR",{day:"numeric",month:"long",year:"numeric"});
+  $("print").innerHTML=`<h1>Mis correlativas · ISI Plan 2023</h1><p class="pm">UTN FRC · ${hoy}</p>
+  <div class="res"><span><b>${aOb} / ${ob.length}</b> obligatorias aprobadas (${Math.round(aOb/ob.length*100)} %)</span><span><b>${rOb}</b> regular${rOb===1?"":"es"}</span><span><b>${cr} / 20</b> créditos electivos</span></div>
+  <table><thead><tr><th class="c">Nº</th><th>Materia</th><th>Estado</th><th class="c">Nota</th><th class="c">Aplazos</th></tr></thead><tbody>${filas}
+  <tr class="tot tot1"><td></td><td colspan="2">Promedio sin aplazos (${notas.length} nota${notas.length===1?"":"s"})</td><td class="c" colspan="2">${promedio(notas)}</td></tr><tr class="tot"><td></td><td colspan="2">Promedio con aplazos (${con.length} nota${con.length===1?"":"s"})</td><td class="c" colspan="2">${promedio(con)}</td></tr></tbody></table>`;
+}
+const tituloOrig=document.title;
+$("pdf").addEventListener("click",()=>{armarImpresion();document.title="Correlativas ISI "+new Date().toISOString().slice(0,10);window.print()});
+addEventListener("beforeprint",armarImpresion);
+addEventListener("afterprint",()=>{document.title=tituloOrig});
 const TEMAS=["auto","light","dark"],TN={auto:"Tema automático",light:"Tema claro",dark:"Tema oscuro"};
 const SV=b=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
 const TI={light:SV('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),dark:SV('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),auto:SV('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>')};

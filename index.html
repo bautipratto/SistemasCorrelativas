@@ -25,7 +25,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system
 .band{padding:clamp(20px,3.5vw,48px) max(4vw,16px)}
 main{max-width:1240px}
 @media(min-width:1100px){main{margin-right:380px}}
-.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .chip.ico{width:44px;height:44px;flex:none;padding:0;display:inline-grid;place-items:center}
 h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-stretch:112%;font-weight:800;margin:0;text-wrap:balance;letter-spacing:-.01em}
 header{border-top:10px solid var(--ink)}
@@ -122,10 +121,10 @@ footer textarea{width:100%;min-height:80px;margin:8px 0}
 <body>
 <main>
 <header class="band">
-  <div class="top"><h1>Mis correlativas · ISI Plan 2023</h1><button class="chip ico" id="pdf" title="Exportar a PDF (en el diálogo elegí Guardar como PDF)" aria-label="Exportar a PDF"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/></g><path d="M6 12 18 5M6 12l12 7" stroke="currentColor" stroke-width="2.2"/></svg></button></div>
+  <h1>Mis correlativas · ISI Plan 2023</h1>
   <p class="sub">Tocá una materia y marcala como Regular o Aprobada. Las cursables y no cursables se calculan solas con la tabla de correlativas de la UTN FRC.</p>
   <div class="save" id="save"><i></i><span>Guardado en este teléfono</span></div>
-  <button class="chip ico" id="tema" style="margin-left:12px;vertical-align:middle"></button>
+  <button class="chip ico" id="tema" style="margin-left:12px;vertical-align:middle"></button><button class="chip ico" id="pdf" style="margin-left:8px;vertical-align:middle" title="Exportar a PDF (en el diálogo elegí Guardar como PDF)" aria-label="Exportar a PDF"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/></g><path d="M6 12 18 5M6 12l12 7" stroke="currentColor" stroke-width="2.2"/></svg></button>
   <div class="stats" id="stats"></div>
   <div class="bar" id="bar" aria-hidden="true"></div>
   <p class="meta" id="pct" style="margin:6px 0 0"></p>
